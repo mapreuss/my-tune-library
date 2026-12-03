@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -10,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { connectSheet, type SheetConfig } from "@/lib/sheets";
+import { pickSpreadsheet } from "@/lib/google-picker";
 import type { Album } from "@/lib/csv";
 import { Loader2 } from "lucide-react";
 
@@ -47,7 +47,10 @@ export function ConnectSheetDialog({ open, onOpenChange, initialUrl, onConnected
     setError(null);
     setBusy(true);
     try {
-      const { config, albums } = await connectSheet(url.trim());
+      const picked = await pickSpreadsheet();
+      if (!picked) return;
+      setUrl(picked);
+      const { config, albums } = await connectSheet(picked);
       onConnected(config, albums);
       onOpenChange(false);
     } catch (e) {
@@ -68,8 +71,8 @@ export function ConnectSheetDialog({ open, onOpenChange, initialUrl, onConnected
         <DialogHeader>
           <DialogTitle>Conectar planilha do Google Sheets</DialogTitle>
           <DialogDescription>
-            Cole a URL da planilha. Você precisará autorizar o acesso na conta Google que tem
-            permissão de edição.
+            Entre na sua conta Google e escolha a planilha na lista dos seus arquivos. Use a conta
+            que tem permissão de edição.
           </DialogDescription>
         </DialogHeader>
 
@@ -87,13 +90,9 @@ export function ConnectSheetDialog({ open, onOpenChange, initialUrl, onConnected
             </ul>
           </div>
 
-          <Input
-            placeholder="https://docs.google.com/spreadsheets/d/..."
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            disabled={busy}
-            className="rounded-xl"
-          />
+          {url && (
+            <p className="truncate text-xs text-muted-foreground">Planilha atual: {url}</p>
+          )}
 
           {error && <p className="text-sm text-destructive">{error}</p>}
         </div>
@@ -102,9 +101,9 @@ export function ConnectSheetDialog({ open, onOpenChange, initialUrl, onConnected
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy} className="rounded-xl">
             Cancelar
           </Button>
-          <Button onClick={handleConnect} disabled={busy || !url.trim()} className="rounded-xl">
+          <Button onClick={handleConnect} disabled={busy} className="rounded-xl">
             {busy ? <Loader2 className="size-4 animate-spin" /> : null}
-            {busy ? "Conectando..." : "Conectar"}
+            {busy ? "Conectando..." : "Entrar e escolher planilha"}
           </Button>
         </DialogFooter>
       </DialogContent>
