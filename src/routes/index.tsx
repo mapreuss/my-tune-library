@@ -129,6 +129,8 @@ function Index() {
   const [sheetBusy, setSheetBusy] = useState(false);
   const [sheetError, setSheetError] = useState<string | null>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
+  const sheetErrorRef = useRef<string | null>(null);
+  sheetErrorRef.current = sheetError;
 
   // Load on mount: sheet first, then localStorage
   useEffect(() => {
@@ -195,7 +197,7 @@ function Index() {
             });
           });
           // Write enrichment back to sheet (if connected)
-          if (sheetCfg && updatedRow.current) {
+          if (sheetCfg && updatedRow.current && !cancelled && !sheetErrorRef.current) {
             try {
               await updateAlbumInSheet(sheetCfg, updatedRow.current.idx, updatedRow.current.album);
             } catch (e) {

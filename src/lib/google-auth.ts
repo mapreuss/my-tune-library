@@ -26,6 +26,8 @@ let cachedClientId: string | null = null;
 let scriptPromise: Promise<void> | null = null;
 let currentToken: string | null = null;
 let tokenExpiresAt = 0;
+let inflight: Promise<string> | null = null;
+let silentFailed = false;
 
 const TOKEN_STORAGE_KEY = "music-library-google-token-v1";
 
@@ -103,6 +105,27 @@ async function getClientId(): Promise<string> {
 }
 
 function requestToken(prompt: string): Promise<string> {
+  // Só uma requisição ao Google por vez: chamadas simultâneas reaproveitam a mesma.
+  if (inflight) return inflight;
+  if (prompt !== "consent" && silentFailed) {
+    return Promise.reject(new Error("Autorize o Google novamente."));
+  }
+  inflight = requestTokenRaw(prompt)
+    .then((t) => {
+      silentFailed = false;
+      return t;
+    })
+    .catch((e) => {
+      if (prompt !== "consent") silentFailed = true;
+      throw e;
+    })
+    .finally(() => {
+      inflight = null;
+    });
+  return inflight;
+}
+
+function requestTokenRaw(prompt: string): Promise<string> {
   return new Promise(async (resolve, reject) => {
     try {
       await loadScript();
